@@ -1003,6 +1003,21 @@ trunc4(chisq.test(matrix(c(20, 0, 25, 5, 25, 25), nrow = 3, byrow = TRUE), corre
 #   El critico 9.4877 y la conclusion (no se rechaza Poisson) coinciden.
 # Welch: la formula de clase (n+1 y -2) da gl distintos de los de t.test(var.equal = FALSE) (Satterthwaite, con n-1).
 
+##&6.14 Estimacion puntual con N grande o pequena (que cambia y que no)----
+#@teoria-estimador-segun-n-poblacion @teoria-n-grande-o-pequena @teoria-sesgo-poblacion-finita
+#ERRORES POSIBLES: pensar que con N pequena cambia el estimador (sigue siendo X barra, S^2 y p_hat); confundir N (poblacion) con n (muestra)
+#(requisitos: nada, solo texto)
+# El ESTIMADOR PUNTUAL es el mismo sea N enorme o pequena: mu -> X barra ; sigma^2 -> S^2 (cuasivarianza, entre n-1) ; p -> p_hat = nA/n.
+#   Ejemplo de las diapositivas (N = 1500): p_hat = 31/49, X barra = 102/49, S^2 = 2.3265. N solo sirve para pasar a numero de individuos: N * p_hat.
+# Lo que cambia con N es la PRECISION (el error tipico), no el valor estimado:
+#   - N enorme o muestreo CON reemplazamiento (el M.A.S. del curso): error tipico de la media = sigma/sqrt(n).
+#   - N pequena y muestreo SIN reemplazamiento: se multiplica por el factor sqrt((N-n)/(N-1)) => error mas pequeno
+#     (ya has visto una parte grande de la poblacion). Afecta a intervalos y distribuciones, no a la estimacion puntual.
+# Matiz para verdadero/falso: S^2 es INSESGADO para sigma^2 con muestreo con reemplazamiento (o N infinita), que es lo que asume el tema.
+#   En poblacion finita sin reemplazamiento E(S^2) = N/(N-1) * sigma^2: sesgo pequeno que desaparece cuando N es grande. p_hat es insesgado en ambos casos.
+# No confundir N con n:  N (poblacion) solo cambia el factor de correccion ;
+#   n (muestra) decide la distribucion: n <= 30 con sigma desconocida -> t en lugar de normal ; p_hat ~ normal solo si n > 30. Tampoco cambia el estimador puntual.
+
 #&Tema 6 Formulas ----
 #>> =====================================================================================================
 #>> TEMA 6 - FORMULAS A PAPEL (SOLO TEXTO, NADA SE EJECUTA)
