@@ -343,7 +343,7 @@ trunc4(c(var_inf = ic_var[1], var_sup = ic_var[2], sd_inf = sqrt(ic_var[1]), sd_
 
 ##&Intervalo de confianza para la proporcion----
 #@intervalo-de-confianza-para-la-proporcion @ic-proporcion @ic-p-binomial
-#   FORMAS DE CALCULARLO (justo debajo, en este orden): Aproximacion normal (z) | Exacto (binom.exact / Clopper-Pearson con qf)
+#   FORMAS DE CALCULARLO (justo debajo, en este orden): Aproximacion normal (z) | Exacto (Clopper-Pearson con qf)
 #ERRORES POSIBLES: z solo con n grande; con n pequeno usa el exacto
 #(requisitos: nada; cada forma de abajo lleva sus propios datos y se ejecuta suelta)
 
@@ -357,9 +357,9 @@ alpha <- 0.05
 e <- qnorm(1 - alpha / 2) * sqrt(p_hat * (1 - p_hat) / n)
 trunc4(cbind(p_hat, inf = p_hat - e, sup = p_hat + e))                      # A [0.3866, 0.4733] ; B [0.3641, 0.4758]
 
-###&Exacto (binom.exact / Clopper-Pearson con qf)----
-#@ic-proporcion-exacto @binom-exact-15-de-20 @clopper-pearson
-#ERRORES POSIBLES: binom.exact necesita library(epitools) instalado; si no esta, la version manual con qf da lo mismo; para n pequeno es mejor que la z
+###&Exacto (Clopper-Pearson con qf)----
+#@ic-proporcion-exacto @ic-exacto-15-de-20 @clopper-pearson
+#ERRORES POSIBLES: F_inf lleva gl (2(n-x+1), 2x) y F_sup (2(x+1), 2(n-x)): no los cambies de orden; si x = 0 el extremo inferior es 0 y si x = n el superior es 1; para n pequeno es mejor que la z
 #(requisitos: nada; moneda 15 caras de 20)
 x_p <- 15; n_p <- 20; conf <- 0.95                                          # <- exitos, n, confianza
 a2 <- (1 - conf) / 2
@@ -367,9 +367,6 @@ F_inf <- qf(1 - a2, 2 * (n_p - x_p + 1), 2 * x_p)
 F_sup <- qf(1 - a2, 2 * (x_p + 1), 2 * (n_p - x_p))
 ic_exacto <- c(x_p / (x_p + (n_p - x_p + 1) * F_inf), (x_p + 1) * F_sup / (n_p - x_p + (x_p + 1) * F_sup))
 trunc4(ic_exacto)                                                           # [0.5089, 0.9134]: todo a la derecha de 0.5 => p > 0.5
-# library(epitools); binom.exact(15, 20, 0.95)                             # asi en clase (diapositivas y tema6.R)
-if (requireNamespace("epitools", quietly = TRUE)) { library(epitools); print(binom.exact(x_p, n_p, conf)) }   # comando extra (no visto en clase): requireNamespace solo evita el error si epitools no esta instalado
-trunc4(binom.test(x_p, n_p, conf.level = conf)$conf.int)                    # comando extra (no visto en clase): mismo IC exacto, viene con R
 
 ##&Intervalo de confianza para la diferencia de medias----
 #@intervalo-de-confianza-diferencia-de-medias @ic-mu1-menos-mu2 @ic-dos-medias
@@ -587,7 +584,7 @@ trunc4(c(chi = chi, crit_inf = qchisq(alpha / 2, n - 1), crit_sup = qchisq(1 - a
 
 ##&Contraste para la proporcion----
 #@contraste-para-la-proporcion @test-proporcion @moneda-sesgada
-#   FORMAS DE CALCULARLO (justo debajo, en este orden): Exacto binomial (p-valor) | Aproximacion normal (z) | Con IC exacto (binom.exact)
+#   FORMAS DE CALCULARLO (justo debajo, en este orden): Exacto binomial (p-valor) | Aproximacion normal (z) | Con IC exacto (qf)
 #ERRORES POSIBLES: con n pequeno usa el exacto binomial; P(X >= x) = 1 - pbinom(x - 1, n, p0)
 #(requisitos: nada; cada forma de abajo lleva sus propios datos y se ejecuta suelta)
 
@@ -619,7 +616,7 @@ z0 <- (p_hat - p0) / sqrt(p0 * (1 - p0) / n_p)                               # v
 trunc4(c(z = z, z_con_p0 = z0, z_critico = qnorm(1 - alpha / 2), p_valor = 2 * pnorm(abs(z), lower.tail = FALSE)))
 abs(z) > qnorm(1 - alpha / 2)   # FALSE => no se rechaza H0 con 99 %: no hay evidencia de sesgo
 
-###&Con IC exacto (binom.exact)----
+###&Con IC exacto (qf)----
 #@contraste-proporcion-con-ic @ic-a-la-derecha-de-0-5
 #ERRORES POSIBLES: si p0 queda FUERA del IC (1-alpha) se rechaza H0 bilateral; el IC exacto manual esta en 'Intervalo de confianza para la proporcion'
 #(requisitos: nada; ejercicio 6 al 99 %)
@@ -628,7 +625,6 @@ a2 <- (1 - conf) / 2
 F_inf <- qf(1 - a2, 2 * (n_p - x_p + 1), 2 * x_p); F_sup <- qf(1 - a2, 2 * (x_p + 1), 2 * (n_p - x_p))
 ic_ex6 <- c(x_p / (x_p + (n_p - x_p + 1) * F_inf), (x_p + 1) * F_sup / (n_p - x_p + (x_p + 1) * F_sup))
 trunc4(ic_ex6)       # contiene 0.5 => no se rechaza H0
-if (requireNamespace("epitools", quietly = TRUE)) { library(epitools); print(binom.exact(x_p, n_p, conf)) }   # comando extra (no visto en clase): requireNamespace solo evita el error si falta epitools
 
 ##&Contraste de igualdad de medias----
 #@contraste-igualdad-de-medias @test-dos-medias @mu1-igual-mu2
@@ -901,7 +897,7 @@ trunc4(chisq.test(matrix(c(20, 0, 25, 5, 25, 25), nrow = 3, byrow = TRUE), corre
 # Intervalo de confianza I = [Li, Ls] tal que P(Li <= theta <= Ls) = 1 - alpha, con 0 < alpha < 1.
 # 1 - alpha = NIVEL DE CONFIANZA (p.ej. 0.95). alpha = NIVEL DE SIGNIFICACION (probabilidad de equivocarse al suponer que theta esta en el intervalo).
 # Como elegir el IC de la media: sigma conocida -> z ; sigma desconocida y n > 30 -> z con s ; sigma desconocida y n <= 30 -> t con n-1 gl.
-# IC de la varianza -> chi-cuadrado ; proporcion -> z (n grande) o exacto binomial (binom.exact, n pequeno).
+# IC de la varianza -> chi-cuadrado ; proporcion -> z (n grande) o exacto binomial (Clopper-Pearson con qf, n pequeno).
 # Dos poblaciones: sigmas conocidas -> z ; n1+n2 > 30 -> z con s ; pequenas e iguales -> t con sp y n1+n2-2 gl ; pequenas y distintas -> Welch.
 # Interpretar: si el IC de una DIFERENCIA no contiene 0 (o el de un COCIENTE no contiene 1) hay diferencia significativa a ese nivel.
 
@@ -1038,7 +1034,8 @@ trunc4(chisq.test(matrix(c(20, 0, 25, 5, 25, 25), nrow = 3, byrow = TRUE), corre
 # Media, sigma desconocida, n > 30:   x barra +- z(alpha/2) s/sqrt(n)
 # Media, sigma desconocida, n <= 30:  x barra +- t(alpha/2; n-1) s/sqrt(n)
 # Varianza:                           [ (n-1)s^2 / chi2(alpha/2; n-1) , (n-1)s^2 / chi2(1-alpha/2; n-1) ]
-# Proporcion:                         p_hat +- z(alpha/2) sqrt(p_hat(1-p_hat)/n)      (exacto: binom.exact / Clopper-Pearson)
+# Proporcion:                         p_hat +- z(alpha/2) sqrt(p_hat(1-p_hat)/n)      (exacto: Clopper-Pearson con qf, ver F6.3b)
+# F6.3b Exacto (Clopper-Pearson):     inf = x / (x + (n-x+1) F(alpha/2; 2(n-x+1), 2x))   sup = (x+1) F(alpha/2; 2(x+1), 2(n-x)) / (n-x + (x+1) F(alpha/2; 2(x+1), 2(n-x)))
 
 ##&F6.4 Intervalos de confianza de dos poblaciones----
 #@formula-ic-diferencia-medias @formula-sp @formula-welch @formula-ic-cociente-varianzas @formula-ic-diferencia-proporciones
