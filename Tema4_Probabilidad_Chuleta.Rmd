@@ -1,0 +1,1195 @@
+---
+title: "Chuleta de examen - Tema 4: Probabilidad"
+subtitle: "Diagnóstico rápido + plantillas de R listas para rellenar"
+output:
+  html_document:
+    toc: true
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    highlight: tango
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, comment = "#>")
+```
+
+> **Cómo usar esta chuleta.** 1) Lee el enunciado y búscalo en la **Tabla de triaje**. 2) Salta a la sección. 3) Copia la plantilla **💻**, cambia SOLO los números y ejecuta. 4) Comprueba con las **⚠️ trampas** antes de escribir el resultado.
+>
+> Iconos fijos en todas las secciones: **🔍** detector de enunciados · **📐** fórmula y sustitución · **💻** plantilla R · **✅** ejemplo resuelto · **⚠️** trampas.
+
+# Tabla de triaje rápido {-}
+
+| Si el enunciado pregunta o dice... | Herramienta / Teorema a usar | Ir a la sección |
+|---|---|---|
+| "Halla el espacio muestral", "¿cuántos resultados posibles?", "lanzamos 4 monedas / 2 dados" | Espacio muestral con `expand.grid` | [Espacio muestral](#espacio-muestral) |
+| "Unión", "intersección", "contrario", "o", "y", "no", "simplifica el suceso" | Álgebra de sucesos (De Morgan...) | [Álgebra de sucesos](#algebra-de-sucesos) |
+| "¿De cuántas formas...?", "se eligen k de n", "en este orden", "sin importar el orden" | Combinatoria: `factorial`, `choose` | [Combinatoria](#combinatoria) |
+| "Al azar", "equiprobable", "dado/moneda/baraja", "casos favorables" | Regla de Laplace | [Regla de Laplace](#laplace) |
+| "Se seleccionan 4 de 20, de los cuales 3 son defectuosos... exactamente 1" | Laplace con combinaciones | [Extracciones sin reemplazo con combinaciones](#hipergeometrico) |
+| "Repetimos muchas veces", "frecuencia relativa", "simula" | Ley de los grandes números | [Definición frecuentista](#frecuentista) |
+| "P(A ∪ B)", "al menos uno de los dos", "o A o B" | Axiomas y consecuencias (unión) | [Consecuencias de los axiomas](#consecuencias) |
+| "Cuántos no practican ningún deporte" con 3 grupos que se solapan | Inclusión-exclusión de 3 sucesos | [Inclusión-exclusión](#inclusion-exclusion) |
+| "P(A - B)", "A pero no B", "solo A" | Diferencia de sucesos | [Diferencia de sucesos](#diferencia) |
+| "Al menos uno en n intentos", "¿cuántas veces hay que lanzar para que...?" | 1 - P(ninguno), despejar n con logaritmos | [Al menos uno y n mínimo](#al-menos-uno) |
+| "Sabiendo que", "si ya ocurrió", "dado que", "entre los que..." | Probabilidad condicionada | [Probabilidad condicionada](#condicionada) |
+| Te dan una tabla de doble entrada con recuentos | Condicionada desde tabla de contingencia | [Condicionada con tabla](#tabla-contingencia) |
+| "Se extraen 2 bolas sin devolución", "la primera... la segunda..." | Regla del producto / árbol | [Regla del producto](#producto) |
+| "¿Son independientes?", "se fabrican de manera independiente" | Independencia: P(A∩B) = P(A)P(B) | [Independencia](#independencia) |
+| "¿Son independientes dos a dos y mutuamente?" (3 sucesos) | Independencia mutua | [Independencia de 3 sucesos](#independencia-3) |
+| "Procede de la máquina A, B o C", "proveedores", "urnas", y piden P(B) global | Teorema de la probabilidad total | [Probabilidad total](#prob-total) |
+| "Sabiendo que es defectuoso, ¿de qué máquina procede?", "¿qué es más probable?" | Teorema de Bayes | [Teorema de Bayes](#bayes) |
+| "Sensibilidad", "especificidad", "prevalencia", "da positivo, ¿tiene la enfermedad?" | Pruebas diagnósticas (Bayes) | [Pruebas diagnósticas](#diagnostico) |
+| Varias etapas encadenadas ("primer examen... segundo examen") | Diagrama de árbol | [Diagrama de árbol](#arbol) |
+
+---
+
+# Experimentos aleatorios y sucesos
+
+## Experimento aleatorio y espacio muestral {#espacio-muestral}
+
+**¿Qué hace / Para qué sirve?** El **experimento aleatorio** es aquel del que conoces todos los resultados posibles pero no sabes cuál saldrá. El **espacio muestral** $E$ es el conjunto de **todos** esos resultados. Es el primer paso de cualquier problema de Laplace.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "Halla / determina el **espacio muestral**", "¿cuántos **elementos** tiene?".
+- "Lanzamos **n monedas** / **n dados**", "se elige una persona al azar y se mira su grupo sanguíneo".
+- "Sea $X$ el **número de caras**... determina la probabilidad de cada valor".
+
+**📐 Fórmula y guía de sustitución**
+
+$$|E| = k_1 \cdot k_2 \cdots k_n \qquad (\text{n repeticiones de un experimento con } k \text{ resultados: } |E| = k^n)$$
+
+- $k$ = resultados de UNA repetición (moneda 2, dado 6).
+- $n$ = número de monedas/dados/repeticiones.
+
+Ejemplos de $E$: moneda $\{cara, cruz\}$; dado $\{1,\dots,6\}$; grupo sanguíneo $\{A, B, AB, O\}$; altura $\mathbb{R}^+$ (infinito).
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+resultados <- c("C", "X")          # <- resultados de UNA repeticion (dado: 1:6)
+n_repeticiones <- 4                # <- cuantas monedas / dados
+E <- expand.grid(rep(list(resultados), n_repeticiones))   # cada fila = un resultado de E
+nrow(E)                            # |E| = numero de elementos
+length(resultados)^n_repeticiones  # comprobacion: k^n
+# Variable X = numero de veces que aparece "C" en cada resultado:
+X <- rowSums(E == "C")
+table(X) / nrow(E)                 # probabilidad de cada valor de X (equiprobable)
+```
+
+**✅ Mini-ejemplo resuelto** (relación ej. 1: arrojar 4 monedas)
+
+```{r}
+resultados <- c("C", "X")
+E <- expand.grid(rep(list(resultados), 4))
+nrow(E)                       # 16 elementos
+X <- rowSums(E == "C")        # numero de caras
+table(X) / nrow(E)            # P(X=0..4)
+```
+
+Interpretación: $|E| = 16$ y $P(X=0..4) = 1/16, 4/16, 6/16, 4/16, 1/16$; lo más probable es sacar 2 caras.
+
+**⚠️ Trampas típicas de examen**
+
+- Los resultados de $E$ son **ordenados**: (C, X) y (X, C) son distintos. Si los tratas como uno solo, dejan de ser equiprobables.
+- $E$ puede ser infinito (altura): ahí Laplace no se aplica.
+- `expand.grid` con muchos dados crece rápido: $6^5 = 7776$ filas (aún bien); $6^{10}$ ya no.
+
+## Tipos de sucesos y espacio de sucesos {#tipos-sucesos}
+
+**¿Qué hace / Para qué sirve?** Un **suceso** es cualquier subconjunto de $E$. El **espacio de sucesos** $\mathcal{P}(E)$ es el conjunto de **todos** los sucesos posibles (todos los subconjuntos).
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "Clasifica el suceso: imposible / elemental / compuesto / seguro".
+- "¿Cuántos sucesos tiene el espacio de sucesos?", "escribe $\mathcal{P}(E)$".
+
+**📐 Fórmula y guía de sustitución**
+
+- **Imposible**: $\emptyset$ (nunca ocurre). **Elemental**: un solo resultado. **Compuesto**: 2 o más resultados. **Seguro**: $E$ (siempre ocurre).
+
+$$|\mathcal{P}(E)| = 2^{|E|}$$
+
+- $|E|$ = número de resultados del espacio muestral.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+E <- c("a", "b", "c")               # <- espacio muestral
+2^length(E)                          # numero de sucesos de P(E)
+# Listar todos los sucesos (subconjuntos):
+sucesos <- c(list(character(0)),
+             unlist(lapply(1:length(E), function(k) combn(E, k, simplify = FALSE)), recursive = FALSE))
+sucesos
+```
+
+**✅ Mini-ejemplo resuelto** (diapositivas: $E = \{a, b, c\}$)
+
+```{r}
+E <- c("a", "b", "c")
+2^length(E)
+sucesos <- c(list(character(0)),
+             unlist(lapply(1:length(E), function(k) combn(E, k, simplify = FALSE)), recursive = FALSE))
+sapply(sucesos, function(s) paste0("{", paste(s, collapse = ","), "}"))
+```
+
+Interpretación: hay $2^3 = 8$ sucesos, desde $\emptyset$ (imposible) hasta $\{a,b,c\} = E$ (seguro).
+
+**⚠️ Trampas típicas de examen**
+
+- $\emptyset$ y $E$ **también** cuentan como sucesos (por eso son $2^n$ y no $2^n - 2$).
+- "Suceso elemental" ≠ "suceso con probabilidad pequeña": es el que tiene **un único** resultado.
+
+## Álgebra de sucesos (operaciones y propiedades) {#algebra-de-sucesos}
+
+**¿Qué hace / Para qué sirve?** Traduce las palabras del enunciado a operaciones de conjuntos y permite **simplificar** expresiones de sucesos antes de calcular su probabilidad.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "**o** / al menos uno de" → unión $A \cup B$. "**y** / ambos / a la vez" → intersección $A \cap B$.
+- "**no** ocurre A", "contrario", "complementario" → $\bar A$.
+- "A **pero no** B", "solo A" → $A \cap \bar B = A - B$.
+- "**Simplifica** los siguientes sucesos aplicando las propiedades".
+
+**📐 Fórmula y guía de sustitución** (propiedades del material, para $A, B, C \in \mathcal{P}(E)$)
+
+| Propiedad | Unión | Intersección |
+|---|---|---|
+| Idempotencia | $A \cup A = A$ | $A \cap A = A$ |
+| Conmutativa | $A \cup B = B \cup A$ | $A \cap B = B \cap A$ |
+| Asociativa | $(A \cup B) \cup C = A \cup (B \cup C)$ | $(A \cap B) \cap C = A \cap (B \cap C)$ |
+| Distributiva | $(A \cap B) \cup C = (A \cup C) \cap (B \cup C)$ | $(A \cup B) \cap C = (A \cap C) \cup (B \cap C)$ |
+| Elemento neutro | $A \cup \emptyset = A$ | $A \cap E = A$ |
+| Elemento absorbente | $A \cup E = E$ | $A \cap \emptyset = \emptyset$ |
+| Complementarios | $A \cup \bar A = E$ | $A \cap \bar A = \emptyset$ |
+| De Morgan | $\overline{A \cup B} = \bar A \cap \bar B$ | $\overline{A \cap B} = \bar A \cup \bar B$ |
+
+Además: $\bar{\bar A} = A$ (doble complementario), $A \cap B \subseteq A \cup B$, absorción $A \cup (A \cap B) = A$ y $A \cap (A \cup B) = A$.
+
+Incompatibles (mutuamente excluyentes): $A \cap B = \emptyset$.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+E <- 1:6                      # <- espacio muestral
+A <- c(2, 4, 6)               # <- suceso A (o E[condicion], p.ej. E[E %% 2 == 0])
+B <- c(1, 2)                  # <- suceso B
+union(A, B)                   # A U B
+intersect(A, B)               # A n B
+setdiff(E, A)                 # complementario de A
+setdiff(A, B)                 # A - B  (A pero no B)
+length(intersect(A, B)) == 0  # TRUE => incompatibles
+# Comprobar De Morgan:
+setequal(setdiff(E, union(A, B)), intersect(setdiff(E, A), setdiff(E, B)))
+```
+
+**✅ Mini-ejemplo resuelto** (diapositivas: dado, A = "par", B = "menos de 3")
+
+```{r}
+E <- 1:6
+A <- E[E %% 2 == 0]
+B <- E[E < 3]
+union(A, B); intersect(A, B); setdiff(E, A); setdiff(E, B)
+```
+
+Interpretación: $A \cup B = \{1,2,4,6\}$, $A \cap B = \{2\}$, $\bar A = \{1,3,5\}$ (impar), $\bar B = \{3,4,5,6\}$ (3 o más).
+
+Ejemplos de simplificación (relación extra, ej. 2):
+
+- $A \cup \bar B \cup \bar A = (A \cup \bar A) \cup \bar B = E \cup \bar B = E$.
+- $(A \cup B) \cup (\bar A \cap B) = A \cup B$ (porque $\bar A \cap B \subseteq B$).
+- $[A \cap (\bar A \cup B)] \cup [B \cap (B \cup C)] \cup B = (A \cap B) \cup B \cup B = B$.
+
+**⚠️ Trampas típicas de examen**
+
+- $\overline{A \cup B} \neq \bar A \cup \bar B$: De Morgan **cambia** la operación.
+- **Incompatibles ≠ independientes** (ver sección de independencia).
+- En R, `setdiff(A, B)` no es simétrico: `setdiff(B, A)` es otro suceso.
+
+## Combinatoria (técnicas de conteo) {#combinatoria}
+
+**¿Qué hace / Para qué sirve?** Cuenta casos favorables y posibles cuando no se pueden listar a mano. Es la herramienta que alimenta la regla de Laplace.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "**Importa el orden**", "**en este orden**", "primero... luego...", "cargos distintos" → variaciones/permutaciones.
+- "**Se eligen / seleccionan k de n**", "un grupo / comité", "sin importar el orden", "extracción simultánea" → combinaciones.
+- "**Con reemplazamiento / con devolución / pueden repetirse**" → versión con repetición.
+- "¿De cuántas formas se pueden **ordenar** n objetos?" → permutaciones.
+
+**📐 Fórmula y guía de sustitución** ($n$ = elementos disponibles, $k$ = cuántos se toman)
+
+| ¿Importa el orden? | ¿Se repite? | Nombre | Fórmula | R |
+|---|---|---|---|---|
+| Sí | No | Variaciones $V_{n,k}$ | $\dfrac{n!}{(n-k)!}$ | `factorial(n)/factorial(n-k)` |
+| Sí | Sí | Variaciones con repetición | $n^k$ | `n^k` |
+| Sí, todos ($k=n$) | No | Permutaciones $P_n$ | $n!$ | `factorial(n)` |
+| Sí, todos | Grupos de $n_1,\dots,n_r$ iguales | Permutaciones con repetición | $\dfrac{n!}{n_1!\cdots n_r!}$ | `factorial(n)/prod(factorial(c(n1,...)))` |
+| No | No | Combinaciones $\binom{n}{k}$ | $\dfrac{n!}{k!(n-k)!}$ | `choose(n, k)` |
+| No | Sí | Combinaciones con repetición | $\binom{n+k-1}{k}$ | `choose(n+k-1, k)` |
+
+**Principio de multiplicación:** si una tarea se hace en etapas con $m_1, m_2, \dots$ opciones, el total es $m_1 \cdot m_2 \cdots$.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+n <- 10; k <- 3                                  # <- n disponibles, k elegidos
+variaciones          <- factorial(n) / factorial(n - k)
+variaciones_con_rep  <- n^k
+permutaciones        <- factorial(n)
+perm_con_rep         <- factorial(n) / prod(factorial(c(2, 3, 5)))   # <- tamanos de los grupos iguales
+combinaciones        <- choose(n, k)
+combinaciones_con_rep <- choose(n + k - 1, k)
+c(variaciones, variaciones_con_rep, permutaciones, perm_con_rep, combinaciones, combinaciones_con_rep)
+combn(c("a", "b", "c", "d"), 2)                  # LISTA todas las combinaciones (para comprobar)
+```
+
+**✅ Mini-ejemplo resuelto** (baraja española de 48 cartas, sacar 3 sin reemplazamiento — relación extra, ej. 4)
+
+```{r}
+total_ordenado    <- 48 * 47 * 46                         # variaciones V(48,3)
+p_as_rey_caballo_en_orden <- (4 * 4 * 4) / total_ordenado # a) en este orden
+p_as_rey_caballo  <- (choose(4,1) * choose(4,1) * choose(4,1)) / choose(48, 3)   # b) sin orden
+p_tres_ases       <- choose(4, 3) / choose(48, 3)          # c)
+p_2oros_1copa     <- choose(12, 2) * choose(12, 1) / choose(48, 3)                # d)
+round(c(a = p_as_rey_caballo_en_orden, b = p_as_rey_caballo, c = p_tres_ases, d = p_2oros_1copa), 4)
+```
+
+Interpretación: en orden concreto la probabilidad es 6 veces menor (0.0006) que en cualquier orden (0.0037), porque hay $3! = 6$ órdenes.
+
+**⚠️ Trampas típicas de examen**
+
+- Usa **el mismo criterio** (con o sin orden) en favorables y en posibles. Si mezclas, el resultado sale mal.
+- Baraja española = **48** cartas (4 palos × 12), no 52 ni 40 (salvo que el enunciado diga 40).
+- "Simultáneamente" = sin orden y sin reemplazamiento → `choose`.
+
+---
+
+# Definiciones de probabilidad
+
+## Regla de Laplace (definición clásica) {#laplace}
+
+**¿Qué hace / Para qué sirve?** Calcula $P(A)$ como proporción de casos cuando **todos los resultados son igual de probables**.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "**Al azar**", "**equiprobable**", "**dado/moneda no trucada**", "baraja bien mezclada", "urna con bolas iguales".
+- "¿Cuál es la probabilidad de sacar una carta **inferior a 4**?", "obtener un número **impar**".
+- NO usar si el dado está **trucado / truncado** o los resultados no son equiprobables.
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(A) = \frac{|A|}{|E|} = \frac{\text{número de casos favorables}}{\text{número de casos posibles}}$$
+
+- Casos favorables = cuántos resultados de $E$ cumplen la condición de $A$.
+- Casos posibles = $|E|$, todos los resultados.
+
+Limitaciones: no vale con $E$ infinito o desconocido, ni si los resultados no son equiprobables.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+casos_favorables <- 12        # <- resultados que cumplen A
+casos_posibles   <- 48        # <- todos los resultados
+P_A <- casos_favorables / casos_posibles
+P_A
+# Si puedes generar E: cuenta con R
+E <- expand.grid(d1 = 1:6, d2 = 1:6)            # <- espacio muestral
+A <- (E$d1 + E$d2) %% 2 == 0 & (E$d1 + E$d2) > 7   # <- condicion del suceso A
+sum(A) / nrow(E)
+```
+
+**✅ Mini-ejemplo resuelto** (diapositivas: carta inferior a 4; relación ej. 2: suma 9 frente a suma 10 con 3 dados)
+
+```{r}
+casos_favorables <- 3 * 4      # 1, 2 o 3 de cualquiera de los 4 palos
+casos_posibles   <- 48
+casos_favorables / casos_posibles
+E3 <- expand.grid(1:6, 1:6, 1:6)          # 216 resultados ordenados
+suma <- rowSums(E3)
+c(P_9 = sum(suma == 9) / 216, P_10 = sum(suma == 10) / 216)   # 25/216 y 27/216
+```
+
+Interpretación: $P(\text{carta} < 4) = 0.25$. Con 3 dados la suma 10 (27/216) es más probable que la 9 (25/216): las combinaciones como 333 solo se dan de 1 forma, mientras que 136 se da de $3! = 6$ formas.
+
+**⚠️ Trampas típicas de examen**
+
+- Contar **combinaciones sin orden** (126, 135...) como si fueran equiprobables: el error del estudiante del ejercicio 2. Cuenta resultados **ordenados**.
+- Aplicar Laplace con un dado trucado.
+- Para "obtener un número mayor que 6" con un dado: favorables 0 → suceso imposible, $P = 0$; "menor o igual que 6": suceso seguro, $P = 1$.
+
+## Extracciones sin reemplazo con combinaciones (exactamente $k$ de un tipo) {#hipergeometrico}
+
+**¿Qué hace / Para qué sirve?** Probabilidad de que, al sacar $n$ elementos **a la vez** de un lote con $D$ "especiales" (defectuosos) y $N - D$ normales, salgan **exactamente** $k$ especiales. Es Laplace con combinaciones.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "Hay **20 componentes**, **3 son defectuosas**, se seleccionan **4**: probabilidad de que **sólo una / exactamente una** sea defectuosa".
+- "Lote", "inspección", "comité de k personas con x mujeres".
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(\text{exactamente } k) = \frac{\binom{D}{k}\binom{N-D}{n-k}}{\binom{N}{n}}$$
+
+- $N$ = total del lote · $D$ = especiales (defectuosos) · $n$ = cuántos se extraen · $k$ = cuántos especiales se piden.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+N_total <- 20; D_especiales <- 3; n_extraidos <- 4; k_pedidos <- 1     # <- datos
+P_k <- choose(D_especiales, k_pedidos) * choose(N_total - D_especiales, n_extraidos - k_pedidos) /
+       choose(N_total, n_extraidos)
+P_k
+# "al menos uno" = 1 - P(ninguno):
+1 - choose(N_total - D_especiales, n_extraidos) / choose(N_total, n_extraidos)
+```
+
+**✅ Mini-ejemplo resuelto** (relación ej. 3)
+
+```{r}
+N_total <- 20; D_especiales <- 3; n_extraidos <- 4; k_pedidos <- 1
+choose(3, 1) * choose(17, 3) / choose(20, 4)
+```
+
+Interpretación: $P = 0.4210 \approx 0.42$ (coincide con la solución de la relación).
+
+**⚠️ Trampas típicas de examen**
+
+- Los no especiales elegidos son $n - k$ y se toman de $N - D$ (no de $N$).
+- "Sólo una" = "exactamente una", no "al menos una".
+
+## Definición frecuentista y Ley de los grandes números {#frecuentista}
+
+**¿Qué hace / Para qué sirve?** Si repites un experimento muchas veces, la **frecuencia relativa** de $A$ se estabiliza en su probabilidad. Sirve para estimar probabilidades por simulación y para comprobar resultados.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "**Frecuencia relativa**", "se repite **un gran número de veces**", "a la larga", "**simula** el experimento".
+- Preguntas teóricas: "¿qué dice la ley de los grandes números?".
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(A) = \lim_{n \to \infty} \frac{n_A}{n}$$
+
+- $n$ = repeticiones · $n_A$ = veces que ocurrió $A$.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+set.seed(1)                                  # reproducible
+n_rep <- 100000                              # <- repeticiones
+tiradas <- sample(1:6, n_rep, replace = TRUE)   # <- experimento (aqui: un dado)
+ocurre_A <- tiradas %% 2 == 1                # <- condicion del suceso A
+mean(ocurre_A)                               # frecuencia relativa ~ P(A)
+```
+
+**✅ Mini-ejemplo resuelto** (frecuencia de "impar" al lanzar un dado)
+
+```{r}
+set.seed(1)
+tiradas <- sample(1:6, 100000, replace = TRUE)
+c(n_10 = mean(tiradas[1:10] %% 2 == 1), n_100000 = mean(tiradas %% 2 == 1))
+```
+
+Interpretación: con 10 tiradas la frecuencia puede alejarse bastante de 0.5; con 100000 queda muy cerca de $P(\text{impar}) = 0.5$.
+
+**⚠️ Trampas típicas de examen**
+
+- La simulación da una **aproximación**: en el examen da el valor exacto (Laplace o fórmulas) y usa la simulación solo para comprobar.
+- La ley no dice que "tras muchas cruces tiene que salir cara": cada tirada sigue siendo independiente.
+
+## Definición axiomática de Kolmogórov {#axiomas}
+
+**¿Qué hace / Para qué sirve?** Define qué es una probabilidad válida: cualquier asignación que cumpla 3 axiomas. De ellos salen todas las reglas del tema.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "¿Es una **función de probabilidad válida**?", "comprueba que se cumplen los axiomas".
+- "Asigna probabilidades a un dado trucado en el que el 1 es **el doble de probable**" (las probabilidades deben sumar 1).
+
+**📐 Fórmula y guía de sustitución**
+
+1. **No negatividad:** $P(A) \geq 0$.
+2. **Aditividad (incompatibles):** si $A \cap B = \emptyset$, entonces $P(A \cup B) = P(A) + P(B)$.
+3. **Suceso seguro:** $P(E) = 1$.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+p <- c(2, 1, 1, 1, 1, 1)          # <- pesos relativos de cada resultado (aqui: el 1 es el doble)
+p <- p / sum(p)                    # normalizar para que sumen 1
+all(p >= 0); isTRUE(all.equal(sum(p), 1))   # axiomas 1 y 3
+p
+```
+
+**✅ Mini-ejemplo resuelto** (dado truncado de la relación ej. 11: el 1 sale el doble que cualquier otro número)
+
+```{r}
+p <- c(2, 1, 1, 1, 1, 1) / 7
+round(p, 4)
+c(P_impar_truncado = sum(p[c(1, 3, 5)]), P_impar_normal = 3 / 6)
+```
+
+Interpretación: $P(1) = 2/7$ y el resto $1/7$; la probabilidad de impar es $4/7 \approx 0.5714$ en el dado truncado frente a $0.5$ en el normal.
+
+**⚠️ Trampas típicas de examen**
+
+- "El doble que cualquier otro" → pesos 2,1,1,1,1,1 y dividir entre la suma (7), **no** entre 6.
+- La aditividad del axioma 2 solo vale para sucesos **incompatibles**.
+
+## Consecuencias de los axiomas (complementario, unión) {#consecuencias}
+
+**¿Qué hace / Para qué sirve?** Reglas de cálculo que se usan en casi todos los problemas: complementario, unión de sucesos compatibles y suma de sucesos elementales.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "**No** ocurra", "**ninguno**" → complementario.
+- "**Al menos uno de los dos**", "**A o B**", "alguno de los dos exámenes" → unión.
+- Te dan $P(A)$, $P(B)$ y $P(A \cap B)$ (o $P(A \cup B)$) y piden la que falta.
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(\bar A) = 1 - P(A) \qquad P(\emptyset) = 0 \qquad 0 \le P(A) \le 1 \qquad A \subseteq B \Rightarrow P(A) \le P(B)$$
+
+$$P(A \cup B) = P(A) + P(B) - P(A \cap B) \quad \text{(compatibles; si son incompatibles } P(A \cap B) = 0\text{)}$$
+
+$$A = \{e_1, \dots, e_n\} \Rightarrow P(A) = \sum_{i=1}^n P(e_i)$$
+
+- $P(A \cap B)$ = probabilidad de que ocurran **los dos**.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+P_A <- 0.7; P_B <- 0.5; P_AyB <- 0.3          # <- datos
+P_noA   <- 1 - P_A
+P_AoB   <- P_A + P_B - P_AyB                   # union
+P_ninguno <- 1 - P_AoB                         # De Morgan: P(noA y noB)
+P_soloUno <- P_AoB - P_AyB                     # uno y solo uno
+c(P_noA = P_noA, P_AoB = P_AoB, P_ninguno = P_ninguno, P_soloUno = P_soloUno)
+```
+
+**✅ Mini-ejemplo resuelto** (relación extra ej. 9: aparato con partes A y B independientes, defectos 0.01 y 0.03)
+
+```{r}
+P_A <- 0.01; P_B <- 0.03
+P_AyB <- P_A * P_B                      # independientes
+P_defectuoso <- P_A + P_B - P_AyB       # falla A o falla B
+c(union = P_defectuoso, via_complementario = 1 - (1 - P_A) * (1 - P_B))
+```
+
+Interpretación: el aparato es defectuoso con probabilidad 0.0397 (casi un 4 %).
+
+**⚠️ Trampas típicas de examen**
+
+- Sumar $P(A) + P(B)$ sin restar $P(A \cap B)$ cuando son compatibles (puede dar > 1).
+- Restar $P(A)P(B)$ como intersección **sin** que el enunciado diga que son independientes.
+
+## Inclusión-exclusión con tres sucesos {#inclusion-exclusion}
+
+**¿Qué hace / Para qué sirve?** Calcula la unión de 3 sucesos que se solapan (o cuántos individuos están en **alguno** / **ninguno**).
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "De 120 jóvenes, 15 practican fútbol, baloncesto **y** tenis; 23 fútbol y baloncesto; ... ¿cuántos **no practican ningún deporte**?".
+- Tres características con todos los cruces dados.
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(A \cup B \cup C) = P(A) + P(B) + P(C) - P(A \cap B) - P(A \cap C) - P(B \cap C) + P(A \cap B \cap C)$$
+
+- Funciona igual con **recuentos** $|\cdot|$ en lugar de probabilidades. "Ninguno" $= \text{total} - |A \cup B \cup C|$.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+total <- 120                                   # <- tamano del grupo
+nA <- 61; nB <- 64; nC <- 75                   # <- cada caracteristica
+nAB <- 23; nAC <- 36; nBC <- 48                # <- cruces de dos
+nABC <- 15                                     # <- los tres a la vez
+n_union <- nA + nB + nC - nAB - nAC - nBC + nABC
+c(alguno = n_union, ninguno = total - n_union, P_ninguno = (total - n_union) / total)
+```
+
+**✅ Mini-ejemplo resuelto** (relación extra ej. 1)
+
+```{r}
+total <- 120; nA <- 61; nB <- 64; nC <- 75; nAB <- 23; nAC <- 36; nBC <- 48; nABC <- 15
+n_union <- nA + nB + nC - nAB - nAC - nBC + nABC
+c(alguno = n_union, ninguno = total - n_union, P_ninguno = (total - n_union) / total)
+```
+
+Interpretación: 108 practican algún deporte; **12** no practican ninguno ($P = 0.1$).
+
+**⚠️ Trampas típicas de examen**
+
+- Olvidar **sumar** de nuevo la triple intersección.
+- Los cruces de dos que te dan ("23 fútbol y baloncesto") ya **incluyen** a los 15 que practican los tres.
+
+## Diferencia de sucesos y tabla de probabilidades {#diferencia}
+
+**¿Qué hace / Para qué sirve?** Calcula "A pero no B" y, en general, cualquier zona del diagrama de Venn de dos sucesos a partir de pocos datos.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "$P(A - B)$", "A **pero no** B", "**solo** A", "el hombre vive más de 75 y la mujer **no**".
+- Te dan $P(A \cup B)$, $P(A \cap B)$ y $P(A - B)$ y piden todo lo demás.
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(A - B) = P(A \cap \bar B) = P(A) - P(A \cap B) \qquad P(\bar A \cap \bar B) = 1 - P(A \cup B)$$
+
+Las 4 zonas del Venn suman 1: $P(A \cap B) + P(A \cap \bar B) + P(\bar A \cap B) + P(\bar A \cap \bar B) = 1$.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+P_AuB <- 0.8; P_AnB <- 0.3; P_AmenosB <- 0.2          # <- datos
+P_A <- P_AmenosB + P_AnB
+P_B <- P_AuB - P_AmenosB                              # B = (A n B) + (B - A)
+P_BmenosA <- P_B - P_AnB                              # = P(B n noA)
+P_noAnoB <- 1 - P_AuB
+c(P_A = P_A, P_B = P_B, P_BmenosA = P_BmenosA, P_noAnoB = P_noAnoB,
+  P_A_dado_B = P_AnB / P_B, P_A_dado_noB = P_AmenosB / (1 - P_B),
+  P_BmenosA_dado_AuB = P_BmenosA / P_AuB)
+```
+
+**✅ Mini-ejemplo resuelto** (relación extra ej. 10)
+
+```{r}
+P_AuB <- 0.8; P_AnB <- 0.3; P_AmenosB <- 0.2
+P_A <- P_AmenosB + P_AnB; P_B <- P_AuB - P_AmenosB; P_BmenosA <- P_B - P_AnB
+round(c(a_B_menos_noA = P_AnB,            # B - noA = B n A
+        b_B_n_noA = P_BmenosA, c_noB_n_noA = 1 - P_AuB,
+        d_A_dado_B = P_AnB / P_B, e_A_dado_noB = P_AmenosB / (1 - P_B),
+        f = P_BmenosA / P_AuB), 4)
+```
+
+Interpretación: $P(B) = 0.6$, $P(\bar A \cap B) = 0.3$, $P(\bar A \cap \bar B) = 0.2$, $P(A|B) = 0.5$, $P(A|\bar B) = 0.5$ y $P((B-A) \mid (A \cup B)) = 0.375$.
+
+**⚠️ Trampas típicas de examen**
+
+- $B - \bar A = B \cap A$ (quitar los que NO son de A deja los que SÍ son de A).
+- $P(A - B) \neq P(A) - P(B)$ salvo que $B \subseteq A$.
+
+## "Al menos uno" en n intentos y número mínimo de intentos {#al-menos-uno}
+
+**¿Qué hace / Para qué sirve?** Probabilidad de que algo ocurra **al menos una vez** en $n$ repeticiones **independientes**, y cuántas repeticiones hacen falta para superar un objetivo.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "**Al menos una** pareja de seises", "**alguno** defectuoso", "**hundir** el barco con 3 torpedos".
+- "**¿Cuántas veces** hay que lanzar para que sea **más probable** (> 0.5) obtener...?", "¿cuántos torpedos para que la probabilidad sea **al menos del 90 %**?".
+- "Tiempo necesario para que el sistema se detenga **con probabilidad 0.95**".
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(\text{al menos uno en } n) = 1 - (1 - p)^n \qquad 1 - (1-p)^n \geq q \iff n \geq \frac{\ln(1 - q)}{\ln(1 - p)}$$
+
+- $p$ = probabilidad de éxito en UN intento · $n$ = número de intentos · $q$ = probabilidad objetivo. Redondea $n$ **hacia arriba**.
+- "Exactamente $k$ en $n$": $\binom{n}{k} p^k (1-p)^{n-k}$ (combinatoria + independencia).
+- Si $n \to \infty$, $1 - (1-p)^n \to 1$: tarde o temprano ocurre (sistema "seguro").
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+p <- 1/36            # <- probabilidad en UN intento
+n <- 24              # <- intentos
+q <- 0.5             # <- probabilidad objetivo (para el n minimo)
+P_al_menos_uno <- 1 - (1 - p)^n
+n_min <- log(1 - q) / log(1 - p)
+c(P_al_menos_uno = P_al_menos_uno, n_min_exacto = n_min, n_min = ceiling(n_min))
+# "exactamente k" y "menos de 2":
+k <- 1
+choose(n, k) * p^k * (1 - p)^(n - k)
+(1 - p)^n + n * p * (1 - p)^(n - 1)        # P(0) + P(1) = menos de 2
+```
+
+**✅ Mini-ejemplo resuelto** (relación ej. 5 y ej. 4a; relación extra ej. 6 y ej. 7)
+
+```{r}
+n_seises <- log(1 - 0.5) / log(1 - 1/36)            # ej. 5
+n_tornillo <- log(1 - 0.95) / log(1 - 0.03)          # ej. 4a
+c(seises = ceiling(n_seises), tornillos = ceiling(n_tornillo))
+c(P_24 = 1 - (35/36)^24, P_25 = 1 - (35/36)^25)      # comprobacion ej. 5
+p <- 0.03; n <- 25                                    # extra ej. 6
+c(alguno = 1 - (1 - p)^n, menos_de_2 = (1 - p)^n + n * p * (1 - p)^(n - 1))
+c(hundir_3 = 1 - 0.8^3, torpedos_90 = ceiling(log(0.1) / log(0.8)))   # extra ej. 7
+```
+
+Interpretación: hacen falta **25** tiradas ($P_{24} = 0.4914 < 0.5 < P_{25} = 0.5055$) y **99** segundos para detener el sistema con probabilidad 0.95. Con 3 torpedos se hunde el barco con $P = 0.488$; para el 90 % hacen falta 11.
+
+**⚠️ Trampas típicas de examen**
+
+- Calcular "al menos uno" sumando $p + p + \dots$: se pasa de 1. Siempre $1 - P(\text{ninguno})$.
+- Al despejar $n$ con logaritmos se **invierte** la desigualdad (los logaritmos de números < 1 son negativos). Usa la fórmula tal cual y `ceiling()`.
+- Solo vale si los intentos son **independientes** y con la misma $p$.
+
+---
+
+# Probabilidad condicionada e independencia
+
+## Probabilidad condicionada {#condicionada}
+
+**¿Qué hace / Para qué sirve?** Probabilidad de $A$ **sabiendo** que ya ha ocurrido $B$: $B$ pasa a ser el nuevo "total".
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "**Sabiendo que**", "**dado que**", "**si** ha ocurrido", "**entre** los que...", "**de los** que son naranjas, ¿qué proporción...?".
+- "Probabilidad de que la **segunda** bola sea blanca **conociendo** que la primera fue negra".
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(A \mid B) = \frac{P(A \cap B)}{P(B)}, \quad P(B) \neq 0$$
+
+- Numerador: probabilidad de que ocurran **ambos**. Denominador: probabilidad de **la condición** (lo que va detrás de "sabiendo que").
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+P_AyB <- 15/90        # <- P(A n B)
+P_B   <- 40/90        # <- P(B) = la condicion
+P_A_dado_B <- P_AyB / P_B
+P_A_dado_B
+```
+
+**✅ Mini-ejemplo resuelto** (diapositivas: gatos; relación ej. 7: urna 10 blancas y 5 negras)
+
+```{r}
+P_noGusta_y_naranja <- 15/90; P_naranja <- 40/90
+P_noGusta_y_naranja / P_naranja                 # 0.375
+# Urna: tras sacar una negra quedan 10 blancas y 4 negras
+P_negra1 <- 5/15; P_negra1_y_blanca2 <- (5/15) * (10/14)
+P_negra1_y_blanca2 / P_negra1                    # 10/14
+```
+
+Interpretación: el 37.5 % de los gatos naranjas no quiere bañarse; la segunda bola es blanca con $P = 10/14 \approx 0.7143$ sabiendo que la primera fue negra.
+
+**⚠️ Trampas típicas de examen**
+
+- **Confundir $P(A|B)$ con $P(B|A)$**: el suceso que va **detrás de "sabiendo que"** va en el denominador.
+- Confundir $P(A|B)$ con $P(A \cap B)$: "ambos" es intersección, "sabiendo que" es condicionada.
+
+## Condicionada desde una tabla de contingencia {#tabla-contingencia}
+
+**¿Qué hace / Para qué sirve?** Cuando te dan recuentos cruzados de dos características, saca probabilidades simples, conjuntas y condicionadas directamente.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- Una **tabla** con filas (mujeres/hombres, naranja/negro) y columnas (aprobado/suspenso, le gusta/no le gusta).
+- "Se elige una persona **al azar**", "**si sabemos que** es mujer".
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(A) = \frac{\text{total de la fila o columna de } A}{n} \qquad P(A \cap B) = \frac{n_{AB}}{n} \qquad P(A \mid B) = \frac{n_{AB}}{n_B}$$
+
+- $n$ = gran total · $n_{AB}$ = casilla del cruce · $n_B$ = total de la fila/columna de la condición.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+tabla <- matrix(c(80, 20,
+                  60, 40), nrow = 2, byrow = TRUE,
+                dimnames = list(Sexo = c("Mujer", "Hombre"), Nota = c("Aprobado", "Suspenso")))  # <- recuentos
+n <- sum(tabla)
+addmargins(tabla)                          # tabla con totales
+prop.table(tabla)                          # P(fila n columna)
+prop.table(tabla, margin = 1)              # P(columna | fila)
+prop.table(tabla, margin = 2)              # P(fila | columna)
+sum(tabla[, "Aprobado"]) / n               # P(Aprobado)
+tabla["Mujer", "Aprobado"] / sum(tabla["Mujer", ])   # P(Aprobado | Mujer)
+```
+
+**✅ Mini-ejemplo resuelto** (diapositivas: 100 mujeres y 100 hombres)
+
+```{r}
+tabla <- matrix(c(80, 20, 60, 40), nrow = 2, byrow = TRUE,
+                dimnames = list(Sexo = c("Mujer", "Hombre"), Nota = c("Aprobado", "Suspenso")))
+addmargins(tabla)
+c(P_aprobado = sum(tabla[, "Aprobado"]) / sum(tabla),
+  P_aprobado_dado_mujer = tabla["Mujer", "Aprobado"] / sum(tabla["Mujer", ]))
+prop.table(tabla, margin = 1)
+```
+
+Interpretación: aprueba el 70 % del total, pero el 80 % de las mujeres: saber que es mujer **cambia** la probabilidad.
+
+**⚠️ Trampas típicas de examen**
+
+- `margin = 1` divide por **filas** (condición = fila); `margin = 2` por **columnas**. Elige según qué va detrás de "sabiendo que".
+- Usa los totales **reales** de la tabla: en la tabla de gatos de las diapositivas los totales suman 90, no 100.
+
+## Regla del producto (extracciones encadenadas) {#producto}
+
+**¿Qué hace / Para qué sirve?** Calcula la probabilidad de que ocurran **varios sucesos seguidos** multiplicando probabilidades condicionadas. Es la base de los árboles y de las extracciones sin devolución.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "Se extraen **dos bolas** sin reemplazamiento / **simultáneamente**", "la primera... y la segunda...".
+- "Tres personas extraen **consecutivamente** sin devolución".
+- "Probabilidad de que **ambas** sean del mismo color".
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(A \cap B) = P(A)\,P(B \mid A) = P(B)\,P(A \mid B)$$
+
+$$P(A_1 \cap A_2 \cap \dots \cap A_n) = P(A_1)\,P(A_2 \mid A_1)\,P(A_3 \mid A_1 \cap A_2)\cdots$$
+
+- Cada factor se calcula con lo que **queda** en la urna después de las extracciones anteriores.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+blancas <- 5; rojas <- 7; total <- blancas + rojas     # <- composicion de la urna
+P_2blancas <- (blancas / total) * ((blancas - 1) / (total - 1))
+P_2rojas   <- (rojas / total) * ((rojas - 1) / (total - 1))
+P_mismo_color <- P_2blancas + P_2rojas
+c(P_2blancas, P_2rojas, P_mismo_color)
+# Equivalente con combinaciones (extraccion simultanea):
+(choose(blancas, 2) + choose(rojas, 2)) / choose(total, 2)
+```
+
+**✅ Mini-ejemplo resuelto** (diapositivas: 5 blancas y 7 rojas; relación extra ej. 3: 39 blancas y 1 negra, gana quien saque la negra)
+
+```{r}
+P_mismo_color <- (5/12) * (4/11) + (7/12) * (6/11)
+c(P_mismo_color = P_mismo_color, fraccion_62_132 = 62/132)
+# Tercer jugador gana en la primera ronda: los dos primeros sacan blanca y el tercero la negra
+(39/40) * (38/39) * (1/38)
+```
+
+Interpretación: $P(\text{mismo color}) = 62/132 \approx 0.4697$. El tercer jugador gana en la primera ronda con $P = 1/40$: sin devolución, cada extracción concreta tiene la misma probabilidad $1/40$ de ser la negra.
+
+**⚠️ Trampas típicas de examen**
+
+- Olvidar restar 1 al total (y al color) en la segunda extracción **sin** devolución.
+- "Mismo color" = (ambas blancas) **o** (ambas rojas): **suma** de dos productos.
+- Con devolución, la urna no cambia y los factores son iguales (independencia).
+
+## Sucesos independientes {#independencia}
+
+**¿Qué hace / Para qué sirve?** Dos sucesos son independientes si saber que ocurrió uno **no cambia** la probabilidad del otro. Permite multiplicar probabilidades sin condicionar.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "**¿Son los sucesos A y B independientes o dependientes?**".
+- "Se fabrican **de manera independiente**", "lanzamientos **sucesivos**", "**con** reemplazamiento", "el hombre y su mujer" (cuando el enunciado lo supone).
+
+**📐 Fórmula y guía de sustitución**
+
+$$A \text{ y } B \text{ independientes} \iff P(A \mid B) = P(A) \iff P(A \cap B) = P(A)\,P(B)$$
+
+Si $A$ y $B$ son independientes, también lo son $\bar A$ y $B$, $A$ y $\bar B$, y $\bar A$ y $\bar B$:
+$P(\bar A \cap \bar B) = (1 - P(A))(1 - P(B))$.
+
+- Para **comprobarlo**: calcula por separado $P(A \cap B)$ (contando) y $P(A)P(B)$ y compáralos.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+E <- expand.grid(m1 = c("C", "X"), m2 = c("C", "X"), m3 = c("C", "X"))   # <- espacio muestral
+caras <- rowSums(E == "C")
+A <- caras >= 1 & caras <= 2           # <- condicion de A
+B <- caras < 2                         # <- condicion de B
+P_A <- mean(A); P_B <- mean(B); P_AyB <- mean(A & B)
+c(P_A = P_A, P_B = P_B, P_AyB = P_AyB, producto = P_A * P_B)
+isTRUE(all.equal(P_AyB, P_A * P_B))    # TRUE => independientes
+```
+
+**✅ Mini-ejemplo resuelto** (relación ej. 9: tres monedas; relación extra ej. 8)
+
+```{r}
+E <- expand.grid(m1 = c("C", "X"), m2 = c("C", "X"), m3 = c("C", "X"))
+caras <- rowSums(E == "C")
+A <- caras >= 1 & caras <= 2; B <- caras < 2
+c(P_AyB = mean(A & B), producto = mean(A) * mean(B))
+P_H <- 1/4; P_M <- 1/3                  # hombre y mujer viven mas de 75 (independientes)
+round(c(ambos = P_H * P_M, H_si_M_no = P_H * (1 - P_M), ninguno = (1 - P_H) * (1 - P_M)), 4)
+```
+
+Interpretación: $P(A \cap B) = 3/8 = P(A)P(B) = 0.75 \cdot 0.5$, así que A y B **son independientes**. En el ejemplo del matrimonio: ambos 1/12, hombre sí y mujer no 1/6, ninguno 1/2.
+
+**⚠️ Trampas típicas de examen**
+
+- **Incompatibles no son independientes**: si $A \cap B = \emptyset$ y $P(A), P(B) > 0$, entonces $P(A \cap B) = 0 \ne P(A)P(B)$: son **dependientes**.
+- Comparar decimales redondeados: usa fracciones o `all.equal`.
+- No supongas independencia si el enunciado no la da o no la compruebas (extracciones sin devolución son dependientes).
+
+## Independencia de tres sucesos (dos a dos y mutua) {#independencia-3}
+
+**¿Qué hace / Para qué sirve?** Comprueba si tres sucesos son independientes. Hace falta la independencia **dos a dos** y además la de los **tres a la vez**.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "¿Son A, B y C independientes, esto es, **independientes dos a dos e independientes mutuamente**?".
+
+**📐 Fórmula y guía de sustitución**
+
+Dos a dos: $P(A \cap B) = P(A)P(B)$, $P(A \cap C) = P(A)P(C)$, $P(B \cap C) = P(B)P(C)$.
+
+Mutua: además $P(A \cap B \cap C) = P(A)\,P(B)\,P(C)$.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+E <- 1:40                                  # <- espacio muestral equiprobable
+A <- E <= 10                               # <- condicion de A
+B <- E %% 2 == 0                           # <- condicion de B
+C <- (E %% 10) %in% c(1, 2, 3, 4)          # <- condicion de C
+P <- function(s) mean(s)
+comprueba <- c(AB = isTRUE(all.equal(P(A & B), P(A) * P(B))),
+               AC = isTRUE(all.equal(P(A & C), P(A) * P(C))),
+               BC = isTRUE(all.equal(P(B & C), P(B) * P(C))),
+               ABC = isTRUE(all.equal(P(A & B & C), P(A) * P(B) * P(C))))
+comprueba                                  # todo TRUE => mutuamente independientes
+```
+
+**✅ Mini-ejemplo resuelto** (diapositivas: ruleta del 1 al 40, rojos los terminados en 1, 2, 3 y 4)
+
+```{r}
+E <- 1:40
+A <- E <= 10; B <- E %% 2 == 0; C <- (E %% 10) %in% c(1, 2, 3, 4)
+P <- function(s) mean(s)
+rbind(conjunta = c(AB = P(A & B), AC = P(A & C), BC = P(B & C), ABC = P(A & B & C)),
+      producto = c(P(A) * P(B), P(A) * P(C), P(B) * P(C), P(A) * P(B) * P(C)))
+```
+
+Interpretación: las cuatro igualdades se cumplen (0.125, 0.1, 0.2 y 0.05), así que A, B y C son **mutuamente independientes**.
+
+**⚠️ Trampas típicas de examen**
+
+- Dos a dos **no implica** mutua: hay que comprobar también la triple.
+- "Primera decena" = del 1 al 10 (incluido el 10, que es par pero **no** rojo).
+
+---
+
+# Probabilidad total y Teorema de Bayes
+
+## Sistema completo de sucesos {#sistema-completo}
+
+**¿Qué hace / Para qué sirve?** Es una **partición** del espacio muestral en casos que no se solapan y lo cubren todo (máquina A/B/C, proveedor, urna elegida, enfermo/sano). Es la condición para aplicar probabilidad total y Bayes.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "La máquina A produce el 30 %, la B el 50 % y la C el **20 % restante**".
+- "Se elige **una urna / un estante / una caja al azar**", "proveedores de Argentina, Bélgica y China".
+- "Enfermo / no enfermo", "en barco / en tierra", "Siberia / Urales".
+
+**📐 Fórmula y guía de sustitución**
+
+$A_1, \dots, A_n$ forman un sistema completo si:
+
+$$A_1 \cup \dots \cup A_n = E \qquad \text{y} \qquad A_i \cap A_j = \emptyset \ (i \neq j) \quad \Rightarrow \quad \sum_{i=1}^n P(A_i) = 1$$
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+P_Ai <- c(A = 0.30, B = 0.50, C = 0.20)    # <- probabilidades a priori de cada caso
+sum(P_Ai)                                   # debe dar 1
+```
+
+**✅ Mini-ejemplo resuelto** (mascarillas: proveedores con probabilidades 1/6, 1/2 y 1/3)
+
+```{r}
+P_Ai <- c(Argentina = 1/6, Belgica = 1/2, China = 1/3)
+sum(P_Ai)
+```
+
+Interpretación: suman 1, así que los tres proveedores forman un sistema completo.
+
+**⚠️ Trampas típicas de examen**
+
+- Si los porcentajes no suman 1, falta un caso ("el resto") o has leído mal un dato.
+- $\{A, \bar A\}$ es siempre un sistema completo (el caso más típico: enfermo / sano).
+
+## Teorema de la probabilidad total {#prob-total}
+
+**¿Qué hace / Para qué sirve?** Calcula la probabilidad **global** de un suceso $B$ que puede ocurrir por varias "vías" (las del sistema completo). Es una **media ponderada** de probabilidades.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "¿Cuál es la probabilidad de producir un condensador **defectuoso**?" (sin decir de qué máquina).
+- "Probabilidad de que una persona **elegida al azar** presente el síntoma".
+- "Se pasa una semilla de la bolsa 1 a la bolsa 2 y se extrae otra: probabilidad de que sea **blanca**".
+- Datos con forma "**si** es de A, la probabilidad de B es...".
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(B) = \sum_{i=1}^{n} P(A_i)\,P(B \mid A_i)$$
+
+- $P(A_i)$ = probabilidad de cada caso (**a priori**: "el 30 % viene de A").
+- $P(B \mid A_i)$ = probabilidad de $B$ **dentro** de cada caso ("A produce un 0.003 % de defectuosos").
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+P_Ai         <- c(A = 0.2, noA = 0.8)          # <- probabilidades de cada caso (suman 1)
+P_B_dado_Ai  <- c(A = 0.9, noA = 0.4)          # <- P(B | cada caso), en el MISMO orden
+P_B <- sum(P_Ai * P_B_dado_Ai)
+P_B
+```
+
+**✅ Mini-ejemplo resuelto** (diapositivas: síntoma; relación ej. 10: semillas; relación ej. 13a: condensadores)
+
+```{r}
+sum(c(0.2, 0.8) * c(0.9, 0.4))                         # sintoma: 0.5
+# Semillas: bolsa 1 (10 rojas, 5 blancas) -> se pasa una a la bolsa 2 (8 rojas, 6 blancas)
+P_pasa <- c(roja = 10/15, blanca = 5/15)
+P_blanca_bolsa2 <- c(roja = 6/15, blanca = 7/15)      # la bolsa 2 queda con 15 semillas
+c(P_blanca = sum(P_pasa * P_blanca_bolsa2), fraccion = 95/225)
+# Condensadores: 0.003 % = 0.00003
+P_maq <- c(A = 0.3, B = 0.5, C = 0.2); P_def <- c(A = 0.00003, B = 0.00002, C = 0.00006)
+sum(P_maq * P_def)
+```
+
+Interpretación: la mitad de la población tiene el síntoma ($0.5$); la semilla final es blanca con $P = 95/225 \approx 0.4222$; un condensador es defectuoso con $P = 0.000031$.
+
+**⚠️ Trampas típicas de examen**
+
+- Porcentajes: **0.003 % = 0.00003**, no 0.003.
+- Los dos vectores deben estar en el **mismo orden** de casos.
+- En el problema de las semillas, la bolsa 2 tiene **una semilla más** (15) tras el traspaso.
+
+## Teorema de Bayes {#bayes}
+
+**¿Qué hace / Para qué sirve?** "Da la vuelta" a la condicionada: conocido el efecto $B$ (defectuoso, síntoma, bola roja), calcula la probabilidad de cada **causa** $A_i$. Son las probabilidades **a posteriori**.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "**Si** la mascarilla es defectuosa, ¿qué probabilidad hay de que **proceda de China**?".
+- "Se obtiene una bola roja: ¿probabilidad de que sea el **estante B**?".
+- "¿De qué fabricante es **más probable** que proceda?", "¿qué **diagnóstico** debería hacerse?".
+- Te dan $P(B \mid A_i)$ y te preguntan $P(A_i \mid B)$ (al revés).
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(A_i \mid B) = \frac{P(A_i \cap B)}{P(B)} = \frac{P(A_i)\,P(B \mid A_i)}{\sum_{j=1}^{n} P(A_j)\,P(B \mid A_j)}$$
+
+- Numerador: la "vía" del caso $A_i$. Denominador: la probabilidad total de $B$ (todas las vías).
+- Si te piden el caso más probable dado $B$: el de mayor posterior.
+- Si el dato observado es **no** $B$, usa $P(\bar B \mid A_i) = 1 - P(B \mid A_i)$.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+P_Ai        <- c(A = 0.30, B = 0.50, C = 0.20)          # <- a priori (suman 1)
+P_B_dado_Ai <- c(A = 0.02, B = 0.03, C = 0.05)          # <- verosimilitud de lo observado
+P_B <- sum(P_Ai * P_B_dado_Ai)                          # probabilidad total
+posterior <- P_Ai * P_B_dado_Ai / P_B                    # Bayes para TODOS los casos
+round(posterior, 4); sum(posterior)                      # suman 1
+names(which.max(posterior))                              # causa mas probable
+# Si lo observado es "NO B":
+posterior_noB <- P_Ai * (1 - P_B_dado_Ai) / (1 - P_B)
+```
+
+**✅ Mini-ejemplo resuelto** (diapositivas: mascarillas; relación ej. 12: estantes)
+
+```{r}
+P_Ai <- c(Argentina = 1/6, Belgica = 1/2, China = 1/3)
+p_china <- (0.10 - (1/6) * 0.18 - (1/2) * (2/25)) / (1/3)   # despejado de P(D) = 0.10
+P_D_dado_Ai <- c(Argentina = 0.18, Belgica = 2/25, China = p_china)
+P_D <- sum(P_Ai * P_D_dado_Ai)
+round(c(p_china = p_china, P_D = P_D), 4)
+round(P_Ai * P_D_dado_Ai / P_D, 4)                       # a posteriori si es defectuosa
+post_ok <- P_Ai * (1 - P_D_dado_Ai) / (1 - P_D)          # a posteriori si esta en perfecto estado
+round(post_ok, 4); names(which.max(post_ok))
+# Estantes: A (roja, roja), B (negra, roja), C (negra, negra)
+P_est <- c(A = 1/3, B = 1/3, C = 1/3); P_roja <- c(A = 1, B = 1/2, C = 0)
+P_est * P_roja / sum(P_est * P_roja)
+```
+
+Interpretación: China produce un 9 % de defectuosas; si una mascarilla es defectuosa, viene de China con $P = 0.3$; si está en perfecto estado, lo más probable es que venga de **Bélgica** ($0.5111$). En los estantes, $P(B \mid \text{roja}) = 1/3$.
+
+**⚠️ Trampas típicas de examen**
+
+- Confundir el dato $P(B \mid A_i)$ con lo que se pide $P(A_i \mid B)$.
+- Olvidar el denominador (probabilidad total): sin él las posteriores no suman 1.
+- Si un dato falta (el % de defectuosas de China), despéjalo de la probabilidad total que te dan.
+
+## Bayes con observaciones repetidas y con un parámetro desconocido {#bayes-avanzado}
+
+**¿Qué hace / Para qué sirve?** Aplica Bayes cuando lo observado se repite (dos personas sin abrigo, 4 condensadores del mismo lote, 6 meses sin reclamación) o cuando una probabilidad a priori depende de un parámetro $k$.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "Si hubiese visto **juntas a dos personas** sin abrigo...", "lote de **4**, todos de la misma máquina", "durante **6 meses**".
+- "**En función de k**, ¿qué dado es más probable?", "¿para qué valor de k el experimento **no aporta información**?".
+
+**📐 Fórmula y guía de sustitución**
+
+Con $m$ observaciones independientes **dentro de cada caso**: se sustituye $P(B \mid A_i)$ por
+
+$$P(B \mid A_i)^m \quad \text{(todas ocurren)} \qquad 1 - (1 - P(B \mid A_i))^m \quad \text{(al menos una)} \qquad (1 - P(B \mid A_i))^m \quad \text{(ninguna)}$$
+
+"No aporta información" (relación ej. 11b): las posteriores de los casos quedan **igualadas** (0.5 y 0.5), así que lo observado no permite decidir. Se plantea posterior $= 0.5$ y se despeja el parámetro.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+P_Ai <- c(Siberia = 0.8, Urales = 0.2)               # <- a priori
+p_obs <- c(Siberia = 0.5, Urales = 0.3)              # <- P(observacion | caso), una vez
+m <- 2                                                # <- repeticiones observadas
+lik <- p_obs^m                                        # todas ocurren (ninguna: (1-p)^m ; alguna: 1-(1-p)^m)
+P_Ai * lik / sum(P_Ai * lik)
+```
+
+**✅ Mini-ejemplo resuelto** (relación extra ej. 16: Siberia; relación ej. 13c-d; práctica ej. 1; relación ej. 11)
+
+```{r}
+P_Ai <- c(Siberia = 0.8, Urales = 0.2); p_sin_abrigo <- c(Siberia = 0.5, Urales = 0.3)
+rbind(una = P_Ai * p_sin_abrigo / sum(P_Ai * p_sin_abrigo),
+      dos = P_Ai * p_sin_abrigo^2 / sum(P_Ai * p_sin_abrigo^2))
+# Condensadores en lotes de 4 de la misma maquina
+P_maq <- c(A = 0.3, B = 0.5, C = 0.2); p_def <- c(A = 0.00003, B = 0.00002, C = 0.00006)
+P_alguno <- sum(P_maq * (1 - (1 - p_def)^4))                     # 13b
+post_ninguno <- P_maq * (1 - p_def)^4 / sum(P_maq * (1 - p_def)^4)  # 13c
+post_todos <- P_maq * p_def^4 / sum(P_maq * p_def^4)              # 13d
+c(b = P_alguno, c_B = unname(post_ninguno["B"]), d_B = unname(post_todos["B"]))
+# Practica ej. 1: seguros, 6 meses, reclamaciones independientes
+P_seg <- c(todo_riesgo = 0.4, terceros = 0.6); p_mes <- c(0.02, 0.01)
+lik <- 1 - (1 - p_mes)^6                                          # al menos una en 6 meses
+c(a = sum(P_seg * lik), b = (P_seg * lik / sum(P_seg * lik))[["todo_riesgo"]])
+# Relacion ej. 11: k dados normales y 10-k truncados (el 1 sale el doble); sale impar
+k <- 0:10
+post_normal <- (k/10) * (1/2) / ((k/10) * (1/2) + ((10 - k)/10) * (4/7))
+data.frame(k, post_normal = round(post_normal, 4))
+# 11b: k que iguala las posteriores -> (k/10)(1/2) = ((10-k)/10)(4/7)
+uniroot(function(k) (k/10) * (1/2) - ((10 - k)/10) * (4/7), c(0, 10))$root
+```
+
+Interpretación: tras ver a una persona sin abrigo, Siberia sube a $0.8696$; con dos, a $0.9174$. El lote de B: $P(B \mid \text{ninguno defectuoso}) \approx 0.5$ y $P(B \mid \text{todos defectuosos}) \approx 0.0274$. Seguros: $P(\text{al menos una}) = 0.0808$ y $P(\text{todo riesgo} \mid \text{reclama}) = 0.5651$. En los dados, el normal es más probable si $k \geq 6$ (posterior > 0.5) y el experimento no aporta información para $k = 40/7.5 \approx 5.33$.
+
+**⚠️ Trampas típicas de examen**
+
+- Elevar a $m$ el **total** en lugar de cada $P(B \mid A_i)$ por separado.
+- Las repeticiones solo se multiplican si son independientes **dentro** de cada caso (misma máquina, mismo lugar).
+- Ejercicio 11b: $k$ no tiene por qué ser entero (la solución es 5.33); despeja a mano o con `uniroot()`.
+
+## Pruebas diagnósticas (sensibilidad, especificidad, prevalencia) {#diagnostico}
+
+**¿Qué hace / Para qué sirve?** Aplica Bayes a un test médico: con lo fiable que es la prueba y lo frecuente que es la enfermedad, calcula la probabilidad de estar enfermo si das positivo (o sano si das negativo).
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "**Sensibilidad** del 95 %", "**especificidad** del 90 %", "**prevalencia** del 10 %".
+- "Una persona **da positivo**, ¿cuál es la probabilidad de que **realmente tenga** la enfermedad?".
+- "Porcentaje de **enfermos entre los que presentan el síntoma**", "**falsos positivos/negativos**".
+
+**📐 Fórmula y guía de sustitución**
+
+| | Enfermo $E$ | Sano $\bar E$ |
+|---|---|---|
+| Prueba $+$ | $P(+ \mid E)$ = **sensibilidad** (acierto) | $P(+ \mid \bar E) = 1 -$ especificidad (falso positivo) |
+| Prueba $-$ | $P(- \mid E) = 1 -$ sensibilidad (falso negativo) | $P(- \mid \bar E)$ = **especificidad** (acierto) |
+
+Prevalencia $= P(E)$.
+
+$$P(E \mid +) = \frac{P(E)\,P(+ \mid E)}{P(E)\,P(+ \mid E) + P(\bar E)\,P(+ \mid \bar E)} \quad \text{(valor predictivo positivo)}$$
+
+$$P(\bar E \mid -) = \frac{P(\bar E)\,P(- \mid \bar E)}{P(\bar E)\,P(- \mid \bar E) + P(E)\,P(- \mid E)} \quad \text{(valor predictivo negativo)}$$
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+prevalencia    <- 0.10        # <- P(E)
+sensibilidad   <- 0.95        # <- P(+ | E)
+especificidad  <- 0.90        # <- P(- | no E)
+P_pos <- prevalencia * sensibilidad + (1 - prevalencia) * (1 - especificidad)   # prob. total de +
+VPP <- prevalencia * sensibilidad / P_pos                                        # P(E | +)
+VPN <- (1 - prevalencia) * especificidad / (1 - P_pos)                           # P(no E | -)
+c(P_pos = P_pos, VPP = VPP, VPN = VPN, P_E_dado_neg = 1 - VPN)
+```
+
+**✅ Mini-ejemplo resuelto** (diapositivas: gripe; diapositivas: síntoma; relación extra ej. 14)
+
+```{r}
+prevalencia <- 0.10; sensibilidad <- 0.95; especificidad <- 0.90
+P_pos <- prevalencia * sensibilidad + (1 - prevalencia) * (1 - especificidad)
+c(VPP_gripe = prevalencia * sensibilidad / P_pos)
+c(P_A_dado_sintoma = 0.2 * 0.9 / (0.2 * 0.9 + 0.8 * 0.4))          # sintoma: 0.36
+prev <- 0.02; sens <- 0.75; falso_pos <- 0.04                          # extra ej. 14
+P_S <- prev * sens + (1 - prev) * falso_pos
+round(c(a_con_sintoma = P_S, b_enfermo_dado_S = prev * sens / P_S,
+        c_enfermo_dado_noS = prev * (1 - sens) / (1 - P_S)), 4)
+```
+
+Interpretación: con un positivo, $P(\text{gripe} \mid +) = 0.5135 > 0.5$: el diagnóstico más probable es que tiene gripe. Con el síntoma de las diapositivas $P(A \mid B) = 0.36 < 0.5$: aunque sube, se sigue diagnosticando "no enfermo" (el síntoma no es decisivo).
+
+**⚠️ Trampas típicas de examen**
+
+- La especificidad es $P(- \mid \bar E)$; en el denominador de $P(E \mid +)$ va $1 -$ especificidad.
+- Con prevalencia baja, un test bueno da muchos falsos positivos: $P(E \mid +)$ puede ser mucho menor que la sensibilidad.
+- Errata del material: la diapositiva dice que la prevalencia es $P(\bar E)$; es $P(E)$. En el ejemplo de la gripe el denominador escribe $P(\text{Gripe})$ dos veces; el segundo término es $P(\overline{\text{Gripe}})\,P(+ \mid \overline{\text{Gripe}}) = 0.9 \cdot 0.1$.
+
+## Diagrama de árbol (experimentos en varias etapas) {#arbol}
+
+**¿Qué hace / Para qué sirve?** Organiza experimentos en etapas: cada rama lleva una probabilidad condicionada; un camino se calcula **multiplicando** y varios caminos **sumando**. Combina regla del producto, probabilidad total y Bayes.
+
+**🔍 DETECTOR DE ENUNCIADOS**
+
+- "La probabilidad de aprobar el **primer** examen es 0.7. **Si se aprobó** el primero, la de aprobar el **segundo** es 0.9...".
+- "Aprobar **los dos**", "suspender **los dos**", "**alguno**", "**uno y solo uno**", "el primero **pero no** el segundo".
+
+**📐 Fórmula y guía de sustitución**
+
+$$P(\text{camino}) = P(\text{rama 1}) \cdot P(\text{rama 2} \mid \text{rama 1}) \qquad P(\text{suceso}) = \sum P(\text{caminos que lo cumplen})$$
+
+- Las ramas que salen de un mismo nodo suman 1.
+
+**💻 Plantilla R lista para rellenar**
+
+```{r, eval=FALSE}
+P_A1 <- 0.7                    # <- P(primera etapa = exito)
+P_A2_dado_A1 <- 0.9            # <- P(exito 2 | exito 1)
+P_A2_dado_noA1 <- 0.8          # <- P(exito 2 | fracaso 1)
+caminos <- c(AA = P_A1 * P_A2_dado_A1,             AS = P_A1 * (1 - P_A2_dado_A1),
+             SA = (1 - P_A1) * P_A2_dado_noA1,     SS = (1 - P_A1) * (1 - P_A2_dado_noA1))
+sum(caminos)                    # debe ser 1
+caminos
+```
+
+**✅ Mini-ejemplo resuelto** (relación ej. 6: dos exámenes)
+
+```{r}
+P_A1 <- 0.7; P_A2_dado_A1 <- 0.9; P_A2_dado_noA1 <- 0.8
+caminos <- c(AA = P_A1 * P_A2_dado_A1, AS = P_A1 * (1 - P_A2_dado_A1),
+             SA = (1 - P_A1) * P_A2_dado_noA1, SS = (1 - P_A1) * (1 - P_A2_dado_noA1))
+round(c(a_dos = caminos[["AA"]], b_ninguno = caminos[["SS"]], c_alguno = 1 - caminos[["SS"]],
+        d_solo_uno = caminos[["AS"]] + caminos[["SA"]],
+        e_primero_no_segundo = caminos[["AS"]], e_segundo_no_primero = caminos[["SA"]]), 4)
+```
+
+Interpretación: aprobar los dos 0.63, suspender los dos 0.06, alguno 0.94, solo uno 0.31, solo el primero 0.07 y solo el segundo 0.24 (todo coincide con las soluciones de la relación).
+
+**⚠️ Trampas típicas de examen**
+
+- La segunda rama es **condicionada** a la primera: no multipliques por $P(A_2)$ global.
+- "Alguno" = $1 - P(\text{ninguno})$, más rápido que sumar tres caminos.
+
+---
+
+# Resumen de fórmulas del Tema 4 {-}
+
+| Concepto | Fórmula |
+|---|---|
+| Laplace | $P(A) = \dfrac{\text{favorables}}{\text{posibles}}$ |
+| Frecuentista | $P(A) = \lim_{n\to\infty} n_A / n$ |
+| Axiomas | $P(A) \ge 0$; $P(E) = 1$; $A \cap B = \emptyset \Rightarrow P(A \cup B) = P(A) + P(B)$ |
+| Complementario | $P(\bar A) = 1 - P(A)$ |
+| Unión | $P(A \cup B) = P(A) + P(B) - P(A \cap B)$ |
+| Unión de 3 | $\sum P(A_i) - \sum P(A_i \cap A_j) + P(A \cap B \cap C)$ |
+| Diferencia | $P(A - B) = P(A) - P(A \cap B)$ |
+| De Morgan | $P(\bar A \cap \bar B) = 1 - P(A \cup B)$ |
+| Condicionada | $P(A \mid B) = P(A \cap B) / P(B)$ |
+| Producto | $P(A \cap B) = P(A)P(B \mid A) = P(B)P(A \mid B)$ |
+| Independencia | $P(A \cap B) = P(A)P(B)$ |
+| Al menos uno | $1 - (1-p)^n$; $n \ge \ln(1-q)/\ln(1-p)$ |
+| Probabilidad total | $P(B) = \sum P(A_i)P(B \mid A_i)$ |
+| Bayes | $P(A_i \mid B) = P(A_i)P(B \mid A_i) / \sum_j P(A_j)P(B \mid A_j)$ |
+| Combinaciones | $\binom{n}{k} = \dfrac{n!}{k!(n-k)!}$ (`choose`) |
+| Variaciones | $n!/(n-k)!$; con repetición $n^k$ |
+| Permutaciones | $n!$ (`factorial`) |
+
+**Comandos de R del tema:** `expand.grid`, `rowSums`, `table`, `union`, `intersect`, `setdiff`, `setequal`, `%in%`, `factorial`, `choose`, `combn`, `prod`, `sum`, `mean`, `sample`, `set.seed`, `matrix`, `addmargins`, `prop.table`, `all.equal`, `which.max`, `log`, `ceiling`, `uniroot`, `round`, `rbind`, `data.frame`.
